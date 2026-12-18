@@ -6,6 +6,7 @@ hanya salinan statis untuk dibaca dashboard.
 """
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
 import pandas as pd
@@ -55,21 +56,42 @@ st.markdown(
 )
 
 
-@st.cache_data
-def load_payload():
-    if DATA_PATH.exists():
-        return json.loads(DATA_PATH.read_text(encoding="utf-8"))
+REQUIRED_KEYS = ("source", "semesters", "rows")
+
+
+def _payload_from_secrets():
     try:
         raw = st.secrets.get("NILAI_RAPORT_JSON")
     except Exception:
-        raw = None
-    if raw:
-        return json.loads(raw)
-    st.error(
-        "Data nilai tidak ditemukan. Letakkan nilai_raport.json di folder data/ "
-        "atau isi secret NILAI_RAPORT_JSON di dashboard deployment."
-    )
-    st.stop()
+        return None
+    if isinstance(raw, Mapping):
+        return raw
+    if isinstance(raw, str) and raw.strip():
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            return None
+    return None
+
+
+@st.cache_data
+def load_payload():
+    if DATA_PATH.exists():
+        try:
+            return json.loads(DATA_PATH.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            st.error(f"File data/nilai_raport.json tidak valid: {exc}")
+            st.stop()
+    payload = _payload_from_secrets()
+    if not isinstance(payload, Mapping) or any(k not in payload for k in REQUIRED_KEYS):
+        st.error(
+            "Data nilai tidak ditemukan. Isi secret NILAI_RAPORT_JSON dengan "
+            "seluruh isi data/nilai_raport.json, dibungkus seperti ini:\n\n"
+            "NILAI_RAPORT_JSON = '''\n{ ... }\n'''\n\n"
+            "lalu reboot app. Untuk lokal, letakkan nilai_raport.json di folder data/."
+        )
+        st.stop()
+    return payload
 
 
 def build_frame(rows, semesters):
@@ -86,7 +108,7 @@ def build_frame(rows, semesters):
                 **{sem: row.get("grades", {}).get(sem) for sem in semesters},
             }
         )
-    return pd.DataFrame(records)
+    return pd.DataFrame(records, columns=["Mapel", "Kategori", *semesters])
 
 
 def style_fig(fig, height=380, legend=False):
@@ -122,6 +144,9 @@ def mean_of(values):
 payload = load_payload()
 semesters = payload["semesters"]
 df = build_frame(payload["rows"], semesters)
+if df.empty:
+    st.warning("Belum ada mapel di data nilai.")
+    st.stop()
 available_semesters = [sem for sem in semesters if df[sem].notna().any()]
 
 # ---------------------------------------------------------------- filter

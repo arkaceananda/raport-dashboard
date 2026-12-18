@@ -45,3 +45,19 @@ Karena `data/` di-ignore, isi nilainya lewat Secrets di dashboard Community Clou
 
 App membaca file lokal kalau ada, dan jatuh ke Secrets kalau tidak ada.
 
+### Kalau muncul "Data nilai tidak ditemukan"
+
+- Nama key harus persis `NILAI_RAPORT_JSON`.
+- Nilainya harus string TOML, bukan JSON mentah: apit dengan `''' ... '''`.
+- Setelah disimpan, reboot app dari menu Manage app.
+
+Snippet siap tempel dari file lokal:
+
+```bash
+.venv/bin/python - <<'EOF'
+raw = open("data/nilai_raport.json").read()
+print("NILAI_RAPORT_JSON = '''" + raw + "'''")
+EOF
+```
+
+
