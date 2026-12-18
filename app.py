@@ -57,7 +57,19 @@ st.markdown(
 
 @st.cache_data
 def load_payload():
-    return json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    if DATA_PATH.exists():
+        return json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    try:
+        raw = st.secrets.get("NILAI_RAPORT_JSON")
+    except Exception:
+        raw = None
+    if raw:
+        return json.loads(raw)
+    st.error(
+        "Data nilai tidak ditemukan. Letakkan nilai_raport.json di folder data/ "
+        "atau isi secret NILAI_RAPORT_JSON di dashboard deployment."
+    )
+    st.stop()
 
 
 def build_frame(rows, semesters):

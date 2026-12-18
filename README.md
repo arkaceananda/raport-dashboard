@@ -32,3 +32,16 @@ raport-dashboard/
 ## Memperbarui data
 
 Ekspor ulang database lewat MCP Notion, lalu timpa `data/nilai_raport.json` dengan format yang sama (subject, category, url, grades per semester). Dashboard menghitung sendiri rata-rata, tren, dan perubahannya.
+
+## Deploy (Streamlit Community Cloud)
+
+Repo boleh private, asalkan akun Community Cloud diberi akses ke repo tersebut (Settings → Linked accounts → Connect GitHub, atau GitHub → Settings → Applications → Streamlit → grant access).
+
+Karena `data/` di-ignore, isi nilainya lewat Secrets di dashboard Community Cloud:
+
+1. Buka app → Settings → Secrets.
+2. Tambahkan `NILAI_RAPORT_JSON` berisi seluruh isi `data/nilai_raport.json`.
+3. Main file path: `app.py`, branch: `main`.
+
+App membaca file lokal kalau ada, dan jatuh ke Secrets kalau tidak ada.
+
